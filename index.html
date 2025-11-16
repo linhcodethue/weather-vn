@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Thời Tiết Việt Nam</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 100%;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            padding: 30px 20px 20px;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .header p {
+            font-size: 16px;
+            opacity: 0.9;
+        }
+
+        .tab-buttons {
+            display: flex;
+            gap: 0;
+            padding: 0 20px;
+            margin-bottom: 20px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            border-radius: 0;
+        }
+
+        .tab-btn:first-child {
+            border-radius: 10px 0 0 10px;
+        }
+
+        .tab-btn:last-child {
+            border-radius: 0 10px 10px 0;
+        }
+
+        .tab-btn.active {
+            background: white;
+            color: #667eea;
+        }
+
+        .search-box {
+            background: white;
+            border-radius: 15px;
+            padding: 15px;
+            margin: 0 20px 20px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            outline: none;
+            transition: border 0.3s;
+        }
+
+        .search-input:focus {
+            border-color: #667eea;
+        }
+
+        .current-weather {
+            background: white;
+            border-radius: 20px;
+            padding: 30px 20px;
+            margin: 0 20px 20px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+            text-align: center;
+        }
+
+        .city-name {
+            font-size: 28px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .temp {
+            font-size: 72px;
+            font-weight: bold;
+            color: #667eea;
+            margin: 20px 0;
+            line-height: 1;
+        }
+
+        .weather-icon {
+            font-size: 100px;
+            margin: 20px 0;
+            line-height: 1;
+        }
+
+        .weather-desc {
+            font-size: 20px;
+            color: #666;
+            margin-bottom: 25px;
+            text-transform: capitalize;
+        }
+
+        .weather-details {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .detail-item {
+            background: #f8f9fa;
+            padding: 20px 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .detail-label {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .detail-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .provinces-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            padding: 0 20px 20px;
+        }
+
+        .province-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px 15px;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            text-align: center;
+        }
+
+        .province-card:active {
+            transform: scale(0.95);
+        }
+
+        .province-name {
+            font-size: 15px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .province-temp {
+            font-size: 28px;
+            font-weight: bold;
+            color: #667eea;
+            margin-top: 5px;
+        }
+
+        .province-icon {
+            font-size: 40px;
+            margin: 5px 0;
+        }
+
+        .loading {
+            text-align: center;
+            color: #666;
+            font-size: 16px;
+            padding: 40px 20px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        /* Scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(255,255,255,0.1);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.3);
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌤️ Thời Tiết Việt Nam</h1>
+            <p>63 Tỉnh Thành</p>
+        </div>
+
+        <div class="tab-buttons">
+            <button class="tab-btn active" onclick="showTab('current')">Hiện Tại</button>
+            <button class="tab-btn" onclick="showTab('provinces')">Tất Cả Tỉnh</button>
+        </div>
+
+        <div id="currentTab">
+            <div class="search-box">
+                <input type="text" class="search-input" id="searchInput" placeholder="Tìm kiếm tỉnh thành..." list="provinces">
+                <datalist id="provinces"></datalist>
+            </div>
+
+            <div id="currentWeather" class="current-weather">
+                <div class="loading">Đang tải dữ liệu thời tiết...</div>
+            </div>
+        </div>
+
+        <div id="provincesTab" class="hidden">
+            <div class="provinces-grid" id="provincesGrid"></div>
+        </div>
+    </div>
+
+    <script>
+        const provinces = [
+            "Hà Nội", "Hồ Chí Minh", "Đà Nẵng", "Hải Phòng", "Cần Thơ",
+            "An Giang", "Bà Rịa-Vũng Tàu", "Bắc Giang", "Bắc Kạn", "Bạc Liêu",
+            "Bắc Ninh", "Bến Tre", "Bình Định", "Bình Dương", "Bình Phước",
+            "Bình Thuận", "Cà Mau", "Cao Bằng", "Đắk Lắk", "Đắk Nông",
+            "Điện Biên", "Đồng Nai", "Đồng Tháp", "Gia Lai", "Hà Giang",
+            "Hà Nam", "Hà Tĩnh", "Hải Dương", "Hậu Giang", "Hòa Bình",
+            "Hưng Yên", "Khánh Hòa", "Kiên Giang", "Kon Tum", "Lai Châu",
+            "Lâm Đồng", "Lạng Sơn", "Lào Cai", "Long An", "Nam Định",
+            "Nghệ An", "Ninh Bình", "Ninh Thuận", "Phú Thọ", "Phú Yên",
+            "Quảng Bình", "Quảng Nam", "Quảng Ngãi", "Quảng Ninh", "Quảng Trị",
+            "Sóc Trăng", "Sơn La", "Tây Ninh", "Thái Bình", "Thái Nguyên",
+            "Thanh Hóa", "Thừa Thiên Huế", "Tiền Giang", "Trà Vinh", "Tuyên Quang",
+            "Vĩnh Long", "Vĩnh Phúc", "Yên Bái"
+        ];
+
+        const weatherData = {};
+        let currentCity = "Hà Nội";
+
+        // Populate datalist
+        const datalist = document.getElementById('provinces');
+        provinces.forEach(province => {
+            const option = document.createElement('option');
+            option.value = province;
+            datalist.appendChild(option);
+        });
+
+        // Generate mock weather data
+        function generateWeatherData() {
+            provinces.forEach(province => {
+                weatherData[province] = {
+                    temp: Math.floor(Math.random() * 15) + 20,
+                    humidity: Math.floor(Math.random() * 40) + 50,
+                    windSpeed: Math.floor(Math.random() * 20) + 5,
+                    condition: ['Nắng', 'Mây', 'Mưa nhẹ', 'Nhiều mây'][Math.floor(Math.random() * 4)],
+                    feelsLike: Math.floor(Math.random() * 15) + 20
+                };
+            });
+        }
+
+        function getWeatherIcon(condition) {
+            const icons = {
+                'Nắng': '☀️',
+                'Mây': '⛅',
+                'Mưa nhẹ': '🌧️',
+                'Nhiều mây': '☁️'
+            };
+            return icons[condition] || '🌤️';
+        }
+
+        function displayCurrentWeather(city) {
+            const data = weatherData[city];
+            const weatherDiv = document.getElementById('currentWeather');
+            
+            weatherDiv.innerHTML = `
+                <div class="city-name">${city}</div>
+                <div class="weather-icon">${getWeatherIcon(data.condition)}</div>
+                <div class="temp">${data.temp}°C</div>
+                <div class="weather-desc">${data.condition}</div>
+                <div class="weather-details">
+                    <div class="detail-item">
+                        <div class="detail-label">Cảm giác như</div>
+                        <div class="detail-value">${data.feelsLike}°C</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Độ ẩm</div>
+                        <div class="detail-value">${data.humidity}%</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Tốc độ gió</div>
+                        <div class="detail-value">${data.windSpeed} km/h</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Áp suất</div>
+                        <div class="detail-value">1013 hPa</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function displayAllProvinces() {
+            const grid = document.getElementById('provincesGrid');
+            grid.innerHTML = '';
+            
+            provinces.forEach(province => {
+                const data = weatherData[province];
+                const card = document.createElement('div');
+                card.className = 'province-card';
+                card.innerHTML = `
+                    <div class="province-name">${province}</div>
+                    <div class="province-icon">${getWeatherIcon(data.condition)}</div>
+                    <div class="province-temp">${data.temp}°C</div>
+                `;
+                card.onclick = () => {
+                    currentCity = province;
+                    showTab('current');
+                    displayCurrentWeather(province);
+                    document.getElementById('searchInput').value = province;
+                };
+                grid.appendChild(card);
+            });
+        }
+
+        function showTab(tab) {
+            const currentTab = document.getElementById('currentTab');
+            const provincesTab = document.getElementById('provincesTab');
+            const buttons = document.querySelectorAll('.tab-btn');
+            
+            if (tab === 'current') {
+                currentTab.classList.remove('hidden');
+                provincesTab.classList.add('hidden');
+                buttons[0].classList.add('active');
+                buttons[1].classList.remove('active');
+            } else {
+                currentTab.classList.add('hidden');
+                provincesTab.classList.remove('hidden');
+                buttons[0].classList.remove('active');
+                buttons[1].classList.add('active');
+                displayAllProvinces();
+            }
+        }
+
+        // Search functionality
+        document.getElementById('searchInput').addEventListener('change', function(e) {
+            const city = e.target.value;
+            if (provinces.includes(city)) {
+                currentCity = city;
+                displayCurrentWeather(city);
+            }
+        });
+
+        // Initialize
+        generateWeatherData();
+        displayCurrentWeather(currentCity);
+    </script>
+</body>
+</html>
